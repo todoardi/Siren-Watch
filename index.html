@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1320">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Siren Watch">
+<title>Siren Watch</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Saira+Condensed:wght@600;700&display=swap">
+<style>
+  :root {
+    --bg: #0b1320; --row: #111c2c; --sel: #1b2b42; --line: #1d2a3d;
+    --fg: #e8eef6; --muted: #7f8fa6;
+    --fire: #ff5a4f; --med: #4da3ff; --police: #ffb547; --traffic: #3fd0c9; --heli: #b48cff;
+    --quake: #d8c25a; --wildfire: #ff8a3d; --alert: #ff6b8b;
+    --display: "Saira Condensed", "Arial Narrow", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --pad: 16px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 13px;
+         padding: calc(14px + env(safe-area-inset-top, 0px)) calc(var(--pad) + env(safe-area-inset-right, 0px))
+                  calc(24px + env(safe-area-inset-bottom, 0px)) calc(var(--pad) + env(safe-area-inset-left, 0px));
+         min-height: 100vh; }
+  header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h1 { font-family: var(--display); font-size: 26px; letter-spacing: .06em; margin: 0; }
+  .upd { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .where { color: var(--muted); font-size: 11px; margin-top: 4px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .where.here #whereText { color: var(--traffic); }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; padding: 0; }
+  .setloc { display: none; gap: 6px; margin-top: 8px; }
+  .setloc.open { display: flex; }
+  .setloc input { flex: 1; min-width: 0; background: var(--row); color: var(--fg); border: 1px solid var(--line);
+                  border-radius: 6px; padding: 8px; font: inherit; font-size: 16px; }
+  .setloc button { background: var(--sel); color: var(--fg); border: 0; border-radius: 6px; padding: 0 12px;
+                   font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: .04em; }
+  .setmsg { color: var(--police); font-size: 11px; margin-top: 4px; }
+  .setmsg:empty { display: none; }
+  .bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px; }
+  .bar button { font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: .06em;
+                background: var(--row); color: var(--muted); border: 0; border-radius: 6px; padding: 8px 0; }
+  .bar button.on { background: var(--sel); color: var(--fg); box-shadow: 0 0 0 1px #3a5577 inset; }
+  .section { font-family: var(--display); font-size: 13px; letter-spacing: .16em; color: var(--muted);
+             margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+  .section::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .box:empty { display: none; }
+  .row { display: grid; grid-template-columns: 5px minmax(0,1fr) auto; gap: 10px; align-items: center;
+         background: var(--row); border-radius: 6px; padding-right: 12px; min-height: 60px; overflow: hidden; }
+  .row.close { box-shadow: 0 0 0 1px var(--fire) inset; }
+  .row.hover { box-shadow: 0 0 0 1px var(--heli) inset; }
+  .row.severe { box-shadow: 0 0 0 1px var(--alert) inset; }
+  .row > div { min-width: 0; }
+  .stripe { align-self: stretch; }
+  .kind { font-size: 10px; letter-spacing: .14em; font-weight: 600; }
+  .kind .src { color: var(--muted); font-weight: 400; letter-spacing: .08em; margin-left: 6px; }
+  .title { font-family: var(--display); font-weight: 600; font-size: 19px; line-height: 1.1; }
+  .addr { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+  .right { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dist { font-weight: 600; font-size: 14px; }
+  .ago { color: var(--muted); font-size: 11px; }
+  .live { color: var(--heli); font-size: 11px; }
+  .quiet { color: var(--muted); font-size: 11px; padding: 10px 12px; background: var(--row); border-radius: 6px; }
+  .note { color: var(--muted); font-size: 11px; margin: -2px 0 0; }
+  .msg { color: var(--muted); text-align: center; padding: 30px 10px; line-height: 1.5; }
+  .msg b { display: block; color: var(--fg); font-family: var(--display); font-size: 20px; }
+  .err { color: var(--police); }
+  .setup { display: none; background: var(--row); border-radius: 8px; padding: 14px; margin: 10px 0; line-height: 1.5; }
+  .setup.open { display: block; }
+  .setup b { font-family: var(--display); font-size: 19px; display: block; margin-bottom: 4px; }
+  .setup input { width: 100%; margin: 8px 0; background: var(--bg); color: var(--fg); border: 1px solid var(--line);
+                 border-radius: 6px; padding: 8px; font: inherit; font-size: 16px; }
+  .setup button { background: var(--sel); color: var(--fg); border: 0; border-radius: 6px; padding: 8px 14px;
+                  font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: .04em; }
+  footer { color: var(--muted); font-size: 10px; text-align: center; line-height: 1.5; }
+
+  /* ===== Layout =====
+     The page is one grid. On a narrow screen the .top, .bottom and .side
+     wrappers "disappear" (display: contents) so each section stacks in order.
+     On wide screens .side becomes its own column, and when iPhone Duo stands
+     half-open (tabletop) .top and .bottom become the two halves. */
+  .board { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr);
+           grid-template-areas: "head" "alerts" "heli" "calls" "area" "foot"; }
+  .top, .bottom, .side { display: contents; }
+  .head { grid-area: head; }
+  #alertsBox { grid-area: alerts; }
+  #heliBox { grid-area: heli; }
+  .callsWrap { grid-area: calls; min-width: 0; }
+  #areaBox { grid-area: area; }
+  footer { grid-area: foot; }
+
+  /* iPhone Duo outer display in portrait (382 px) and split-screen windows (385 px):
+     tighten things up so rows don't wrap awkwardly. */
+  @media (max-width: 400px) {
+    :root { --pad: 12px; }
+    h1 { font-size: 23px; }
+    .title { font-size: 17px; }
+    .row { gap: 8px; padding-right: 10px; min-height: 54px; }
+    .kind { letter-spacing: .08em; }
+    .bar button { font-size: 15px; padding: 7px 0; }
+  }
+
+  /* Short screens (outer display in landscape, 594 x ~370): smaller header and footer. */
+  @media (max-height: 430px) and (orientation: landscape) {
+    body { padding-top: 8px; }
+    h1 { font-size: 21px; }
+    footer { display: none; }
+  }
+
+  /* Wide screens (iPhone Duo opened flat: 669 px portrait, 951 px landscape;
+     also outer display in landscape): calls on the left, everything else on the right. */
+  @media (min-width: 560px) {
+    .board { column-gap: 18px;
+             grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+             grid-template-rows: auto auto 1fr;
+             grid-template-areas: "head   side"
+                                  "calls  side"
+                                  "foot   side";
+             align-items: start; }
+    .side { display: flex; flex-direction: column; gap: 14px; grid-area: side; min-width: 0; }
+  }
+  @media (min-width: 900px) {
+    .board { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  }
+
+  /* iPhone Duo half-open like a book (fold runs top to bottom): keep everything off
+     the fold, with calls on the left page and the rest on the right page.
+     Uses Safari's Viewport Segments preview; ignored where it isn't available. */
+  @media (horizontal-viewport-segments: 2) {
+    .board { column-gap: 0;
+             grid-template-columns:
+               calc(env(viewport-segment-right 0 0, 50vw) - var(--pad) - 12px)
+               calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw) + 24px)
+               minmax(0, 1fr);
+             grid-template-rows: auto auto 1fr;
+             grid-template-areas: "head   .  side"
+                                  "calls  .  side"
+                                  "foot   .  side";
+             align-items: start; }
+    .side { display: flex; flex-direction: column; gap: 14px; grid-area: side; min-width: 0; }
+  }
+
+  /* iPhone Duo standing half-open like a laptop (fold runs side to side):
+     header, warnings and helicopters on the upright half, calls and the range
+     buttons on the flat half where they're easy to tap. Each half scrolls on its own. */
+  @media (vertical-viewport-segments: 2) {
+    body { padding: 0; height: 100vh; overflow: hidden; }
+    .board { height: 100vh; gap: 0;
+             grid-template-columns: minmax(0, 1fr);
+             grid-template-rows:
+               env(viewport-segment-height 0 0, 50vh)
+               calc(env(viewport-segment-top 0 1, 50vh) - env(viewport-segment-bottom 0 0, 50vh))
+               minmax(0, 1fr);
+             grid-template-areas: "top" "." "bottom"; }
+    .top, .bottom { display: flex; flex-direction: column; gap: 12px; min-height: 0;
+                    overflow-y: auto; -webkit-overflow-scrolling: touch;
+                    padding: 10px var(--pad) 12px; }
+    .top { grid-area: top; }
+    .side { display: flex; flex-direction: column; gap: 12px; }
+    .bottom { grid-area: bottom; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<main class="board">
+  <div class="top">
+    <div class="head">
+      <header>
+        <h1>SIREN WATCH</h1>
+        <span class="upd" id="upd">Loading…</span>
+      </header>
+      <div class="where" id="where">
+        <span id="whereText">Finding your location…</span>
+        <button class="linkbtn" id="changeBtn" type="button">change</button>
+        <button class="linkbtn" id="linkBtn" type="button">script link</button>
+      </div>
+      <form class="setloc" id="setloc">
+        <input id="placeInput" type="text" placeholder="Town or address" autocomplete="off" enterkeyhint="go">
+        <button type="submit">GO</button>
+        <button type="button" id="liveBtn">📍 LIVE</button>
+      </form>
+      <div class="setmsg" id="setmsg"></div>
+      <form class="setup" id="setup">
+        <b>Connect to your Siren Watch script</b>
+        Paste your Apps Script web app link, the one that ends in <code>/exec</code>.
+        It's saved on this phone only.
+        <input id="apiInput" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        <button type="submit">SAVE</button>
+        <div class="setmsg" id="setupMsg"></div>
+      </form>
+    </div>
+    <div class="side">
+      <section class="box" id="alertsBox"></section>
+      <section class="box" id="heliBox"></section>
+      <section class="box" id="areaBox"></section>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="callsWrap">
+      <div class="bar">
+        <button data-r="0.5">½ MI</button>
+        <button data-r="1">1 MI</button>
+        <button data-r="2" class="on">2 MI</button>
+      </div>
+      <section class="box" id="callsBox"><div class="msg">Checking what's going on nearby…</div></section>
+    </div>
+    <footer>Police calls: Salt Lake City PD, posted after officers finish (a few minutes' delay).<br>
+      Crashes: UDOT (Utah). Warnings: National Weather Service.<br>
+      Helicopters: public flight trackers (not every helicopter broadcasts).<br>
+      Wildfires: National Interagency Fire Center. Earthquakes: USGS.<br>
+      Refreshes every 30 seconds.</footer>
+  </div>
+</main>
+
+<script>
+  var COLORS = { fire: 'var(--fire)', med: 'var(--med)', police: 'var(--police)', traffic: 'var(--traffic)',
+                 wildfire: 'var(--wildfire)', quake: 'var(--quake)' };
+  var KIND = { fire: 'FIRE', med: 'MEDICAL', police: 'POLICE', traffic: 'TRAFFIC', wildfire: 'WILDFIRE', quake: 'EARTHQUAKE' };
+  var HELI_KIND = { med: 'MEDICAL HELI', police: 'POLICE HELI', news: 'NEWS HELI', military: 'MILITARY HELI', other: 'HELICOPTER' };
+  var range = 2, data = null;
+  var pos = null;          // spot we're measuring from {lat, lng}
+  var manual = null;       // a place you typed in {lat, lng, name}, used instead of live location
+  var locNote = '';        // why live location isn't being used, if it isn't
+  var watchId = null;
+
+  // ----- Your Apps Script link -----
+  // Saved on this phone. You can also open the page once with
+  // ?api=<your /exec link> on the end to set it.
+  var API_MEM = '';
+  function getApi() { try { return localStorage.getItem('sw_api') || API_MEM; } catch (e) { return API_MEM; } }
+  function setApi(u) { API_MEM = u; try { localStorage.setItem('sw_api', u); } catch (e) { } }
+  function cleanApi(u) {
+    u = String(u || '').trim();
+    var m = u.match(/^https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec/);
+    return m ? m[0] : '';
+  }
+  (function () {
+    var q = new URLSearchParams(location.search).get('api');
+    if (q && cleanApi(q)) {
+      setApi(cleanApi(q));
+      history.replaceState(null, '', location.pathname);
+    }
+  })();
+
+  // Asks the script for JSON. Apps Script answers through a redirect that
+  // browsers are allowed to read, so a plain GET works from any page.
+  function callScript(params, ok, fail) {
+    var api = getApi();
+    if (!api) { showSetup(); return; }
+    var qs = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    fetch(api + '?' + qs, { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('The script answered ' + r.status + '. Check the link, and that the deployment is set to "Anyone".');
+        return r.text();
+      })
+      .then(function (t) {
+        var j;
+        try { j = JSON.parse(t); } catch (e) {
+          throw new Error('The script sent back a web page instead of data. Make sure the deployment\'s access is set to "Anyone".');
+        }
+        ok(j);
+      })
+      .catch(function (e) {
+        var msg = e && e.message ? e.message : String(e);
+        if (/Failed to fetch|Load failed|NetworkError/i.test(msg)) msg = 'Couldn’t reach your script. Check your connection and the script link.';
+        fail(msg);
+      });
+  }
+
+  function showSetup(msg) {
+    $('setup').classList.add('open');
+    $('apiInput').value = getApi();
+    $('setupMsg').textContent = msg || '';
+    if (!getApi()) $('callsBox').innerHTML = '';
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ago(m) {
+    if (m == null) return '';
+    if (m < 1) return 'now';
+    if (m < 60) return m + ' min';
+    if (m < 1440) return Math.floor(m / 60) + ' hr ' + (m % 60) + ' min';
+    return Math.floor(m / 1440) + ' day' + (m >= 2880 ? 's' : '');
+  }
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function rangeLabel(r) { return r === 0.5 ? '½' : r; }
+
+  function row(col, kind, src, title, sub, right1, right2, cls) {
+    return '<div class="row' + (cls ? ' ' + cls : '') + '">' +
+      '<span class="stripe" style="background:' + col + '"></span>' +
+      '<div><div class="kind" style="color:' + col + '">' + kind + (src ? '<span class="src">' + esc(src) + '</span>' : '') + '</div>' +
+      '<div class="title">' + esc(title) + '</div>' +
+      (sub ? '<div class="addr">' + esc(sub) + '</div>' : '') + '</div>' +
+      '<div class="right"><div class="dist">' + right1 + '</div>' + (right2 || '') + '</div></div>';
+  }
+
+  // ----- Weather warnings (only shown when there are any) -----
+  function alertsHtml() {
+    if (!data.alerts || !data.alerts.length) return '';
+    return '<div class="section">WARNINGS</div>' + data.alerts.map(function (a) {
+      var bad = a.severity === 'Extreme' || a.severity === 'Severe';
+      return row('var(--alert)', 'WEATHER', a.from, a.event, a.until ? 'Until ' + a.until : '',
+        esc(a.severity === 'Unknown' ? '' : a.severity), '<div class="ago">covers you</div>', bad ? 'severe' : '');
+    }).join('');
+  }
+
+  // ----- Helicopters (always shown, not affected by the range buttons) -----
+  function heliHtml() {
+    if (!data.helis) return '';   // helicopters turned off in Code.gs
+    var out = '<div class="section">OVERHEAD</div>';
+    if (data.heliError) return out + '<div class="quiet err">' + esc(data.heliError) + '</div>';
+    if (!data.helis.length) return out + '<div class="quiet">No helicopters nearby.</div>';
+    return out + data.helis.map(function (h) {
+      var bits = [];
+      if (h.onGround) bits.push('on the ground');
+      else {
+        if (h.feetUp != null) bits.push(num(h.feetUp) + ' ft up');
+        if (h.hovering) bits.push('hovering / circling');
+        else if (h.mph != null) bits.push(h.mph + ' mph' + (h.heading ? ' to ' + h.heading : ''));
+      }
+      var detail = [h.who, h.model].filter(Boolean).join(' · ');
+      return row('var(--heli)', HELI_KIND[h.role] || 'HELICOPTER', '', bits.join(' · ') || 'In the air', detail,
+        h.dist.toFixed(1) + ' mi ' + esc(h.dir), '<div class="live">● live</div>', h.hovering ? 'hover' : '');
+    }).join('');
+  }
+
+  // ----- Calls: SLCPD + UDOT (filtered by the range buttons) -----
+  function callsHtml() {
+    var out = '<div class="section">CALLS</div>';
+    if (data.callsNote) out += '<div class="note">' + esc(data.callsNote) + '</div>';
+    if (data.callsError) out += '<div class="quiet err">' + esc(data.callsError) + '</div>';
+    if (data.udotError) out += '<div class="quiet err">' + esc(data.udotError) + '</div>';
+    var calls = (data.calls || []).filter(function (c) { return c.dist <= range; });
+    if (!calls.length) {
+      return out + '<div class="msg"><b>All quiet</b>No calls within ' + rangeLabel(range) + ' mi right now.</div>';
+    }
+    return out + calls.map(function (c) {
+      var col = COLORS[c.type] || COLORS.police;
+      var sub = [c.addr, c.time].filter(Boolean).join(' · ');
+      return row(col, KIND[c.type] || 'CALL', c.src, c.title, sub,
+        c.dist.toFixed(1) + ' mi ' + esc(c.dir), '<div class="ago">' + ago(c.mins) + '</div>', c.dist <= 0.5 ? 'close' : '');
+    }).join('');
+  }
+
+  // ----- Wildfires and earthquakes (only shown when there are any) -----
+  function areaHtml() {
+    var items = data.area || [];
+    if (!items.length && !data.areaError) return '';
+    var out = '<div class="section">IN THE AREA</div>';
+    if (data.areaError) out += '<div class="quiet err">' + esc(data.areaError) + '</div>';
+    return out + items.map(function (x) {
+      var col = COLORS[x.type] || 'var(--muted)';
+      var right2 = x.mins != null ? '<div class="ago">' + ago(x.mins) + ' ago</div>' : '';
+      return row(col, KIND[x.type] || '', '', x.title, x.detail, x.dist.toFixed(0) + ' mi ' + esc(x.dir), right2);
+    }).join('');
+  }
+
+  function render() {
+    if (!data) return;
+    $('upd').textContent = data.updatedLocal ? 'Updated ' + data.updatedLocal : '';
+    var w = $('where'), t = $('whereText');
+    var place = data.place ? ' · ' + data.place : '';
+    if (manual) {
+      t.textContent = '📌 Distances from ' + (manual.name || 'the place you set');
+      w.className = 'where';
+    } else if (data.from === 'here') {
+      t.textContent = '📍 Distances from your location' + place;
+      w.className = 'where here';
+    } else if (data.from === 'home') {
+      t.textContent = '🏠 Distances from home' + place + (locNote ? ' · ' + locNote : '');
+      w.className = 'where';
+    } else {
+      t.textContent = locNote || '';
+      w.className = 'where';
+    }
+    if (!data.ok) {
+      $('alertsBox').innerHTML = $('heliBox').innerHTML = $('areaBox').innerHTML = '';
+      $('callsBox').innerHTML = '<div class="msg err"><b>Something needs fixing</b>' + esc(data.error) + '</div>';
+      return;
+    }
+    $('alertsBox').innerHTML = alertsHtml();
+    $('heliBox').innerHTML = heliHtml();
+    $('callsBox').innerHTML = callsHtml();
+    $('areaBox').innerHTML = areaHtml();
+  }
+
+  var loading = false;
+  function load() {
+    if (!getApi()) { showSetup(); return; }
+    if (loading) return;
+    loading = true;
+    callScript({ format: 'json', lat: pos ? pos.lat : '', lng: pos ? pos.lng : '' },
+      function (d) { loading = false; data = d; render(); },
+      function (msg) { loading = false; data = { ok: false, error: msg }; render(); });
+  }
+
+  // ----- Live phone location -----
+  // Asks once, then keeps following you. If it's blocked or unavailable,
+  // the page uses your home address and offers to let you type a place.
+  var firstFix = true;
+  function startLocation(done) {
+    if (!navigator.geolocation) { locNote = 'location not available here'; openSetLoc(); done(); return; }
+    var finished = false;
+    function finish() { if (!finished) { finished = true; done(); } }
+    setTimeout(finish, 6000); // don't wait forever for the first fix
+    watchId = navigator.geolocation.watchPosition(function (p) {
+      if (manual) return;
+      var moved = !pos || Math.abs(p.coords.latitude - pos.lat) > 0.002 || Math.abs(p.coords.longitude - pos.lng) > 0.002;
+      pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+      locNote = '';
+      if (!finished) finish();
+      else if (firstFix || moved) load();  // got a fix late, or moved ~0.1 mi: refresh now
+      firstFix = false;
+    }, function (err) {
+      if (manual) return;
+      locNote = err.code === 1 ? 'location blocked' : 'couldn’t get location';
+      openSetLoc();
+      if (!finished) finish(); else render();
+    }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
+  }
+
+  // ----- Typing in a place instead -----
+  function saveManual(m) {
+    try { if (m) localStorage.setItem('sw_place', JSON.stringify(m)); else localStorage.removeItem('sw_place'); } catch (e) { }
+  }
+  function loadManual() {
+    try { var s = localStorage.getItem('sw_place'); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function openSetLoc() { $('setloc').classList.add('open'); }
+
+  $('changeBtn').addEventListener('click', function () {
+    $('setloc').classList.toggle('open');
+    $('placeInput').focus();
+  });
+
+  $('setloc').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var text = $('placeInput').value;
+    var msg = $('setmsg');
+    msg.textContent = 'Looking that up…';
+    callScript({ mode: 'place', q: text }, function (r) {
+        if (r && r.calls) { msg.textContent = 'Your script needs the small Code.gs update to look up places.'; return; }
+        if (!r || r.error || typeof r.lat !== 'number') { msg.textContent = (r && r.error) || 'Couldn’t find that place.'; return; }
+        msg.textContent = '';
+        manual = r; saveManual(r);
+        pos = { lat: r.lat, lng: r.lng };
+        $('setloc').classList.remove('open');
+        load();
+      }, function (m) { msg.textContent = m; });
+  });
+
+  $('liveBtn').addEventListener('click', function () {
+    manual = null; saveManual(null);
+    pos = null; locNote = ''; firstFix = true;
+    $('setmsg').textContent = '';
+    $('setloc').classList.remove('open');
+    if (watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+    startLocation(load);
+  });
+
+  $('linkBtn').addEventListener('click', function () {
+    if ($('setup').classList.contains('open')) $('setup').classList.remove('open'); else showSetup();
+  });
+  $('setup').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var u = cleanApi($('apiInput').value);
+    if (!u) { $('setupMsg').textContent = 'That doesn’t look like an Apps Script link. It should start with https://script.google.com/macros/s/ and end in /exec.'; return; }
+    setApi(u);
+    $('setup').classList.remove('open');
+    $('callsBox').innerHTML = '<div class="msg">Checking what\'s going on nearby…</div>';
+    load();
+  });
+
+  document.querySelectorAll('.bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      range = +b.getAttribute('data-r');
+      document.querySelectorAll('.bar button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      render();
+    });
+  });
+
+  // Folding or unfolding the phone resizes the page while it stays open.
+  // The layout follows on its own; this just refreshes so nothing looks stale.
+  var lastWide = window.innerWidth >= 560;
+  window.addEventListener('resize', function () {
+    var wide = window.innerWidth >= 560;
+    if (wide !== lastWide) { lastWide = wide; render(); }
+  });
+
+  manual = loadManual();
+  if (manual) {
+    pos = { lat: manual.lat, lng: manual.lng };
+    load();
+  } else {
+    startLocation(load);
+  }
+  setInterval(function () { if (!document.hidden) load(); }, 30000); // helicopters every 30 s; calls refresh every 2 min on the server
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
